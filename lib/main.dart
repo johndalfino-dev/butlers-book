@@ -1,8 +1,11 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 import 'app_state.dart';
 import 'db.dart';
 import 'reminders.dart';
+import 'sample_data.dart';
 import 'photos.dart';
 import 'screens/shell.dart';
 
@@ -10,7 +13,14 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Reminders.instance.init();
   await PhotoStore.init();
-  final db = await AppDb.open();
+  final AppDb db;
+  if (kIsWeb) {
+    // Browser preview: sample data in an in-browser database.
+    db = await AppDb.open(factory: databaseFactoryFfiWebNoWebWorker, path: 'butlers_book_preview.db');
+    await seedSampleData(db);
+  } else {
+    db = await AppDb.open();
+  }
   final state = AppState(db);
   await state.load();
   runApp(ButlersBookApp(state: state));

@@ -1,4 +1,7 @@
 import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,7 +17,11 @@ class PhotoStore {
   PhotoStore._();
   static String dir = '';
 
+  /// Web preview only: photos are kept in memory for the session.
+  static final Map<String, Uint8List> webBytes = {};
+
   static Future<void> init() async {
+    if (kIsWeb) return;
     final docs = await getApplicationDocumentsDirectory();
     dir = p.join(docs.path, 'photos');
     await Directory(dir).create(recursive: true);
@@ -47,9 +54,29 @@ Future<String?> pickPhoto(BuildContext context, {ImageSource? source}) async {
   final picked = await ImagePicker()
       .pickImage(source: source, maxWidth: 2400, maxHeight: 2400, imageQuality: 85);
   if (picked == null) return null;
-  final name = '${newUid()}${p.extension(picked.path).isEmpty ? '.jpg' : p.extension(picked.path)}';
-  await File(picked.path).copy(PhotoStore.file(name).path);
+  final ext = p.extension(picked.name).isEmpty ? '.jpg' : p.extension(picked.name);
+  final name = '${newUid()}$ext';
+  if (kIsWeb) {
+    PhotoStore.webBytes[name] = await picked.readAsBytes();
+  } else {
+    await File(picked.path).copy(PhotoStore.file(name).path);
+  }
   return name;
+}
+
+/// Full-size image for a stored photo.
+Widget photoImage(String file, {BoxFit? fit, double? width, double? height, int? cacheWidth,
+    ImageErrorWidgetBuilder? errorBuilder}) {
+  if (kIsWeb) {
+    final bytes = PhotoStore.webBytes[file];
+    if (bytes == null) {
+      return SizedBox(width: width, height: height, child: const Icon(Icons.image_outlined));
+    }
+    return Image.memory(bytes, fit: fit, width: width, height: height, cacheWidth: cacheWidth,
+        errorBuilder: errorBuilder);
+  }
+  return Image.file(PhotoStore.file(file), fit: fit, width: width, height: height,
+      cacheWidth: cacheWidth, errorBuilder: errorBuilder);
 }
 
 Widget photoThumb(String? file, {double size = 56, IconData fallback = Icons.image_outlined}) {
@@ -66,7 +93,7 @@ Widget photoThumb(String? file, {double size = 56, IconData fallback = Icons.ima
   }
   return ClipRRect(
     borderRadius: radius,
-    child: Image.file(PhotoStore.file(file),
+    child: photoImage(file,
         width: size, height: size, fit: BoxFit.cover, cacheWidth: (size * 3).round(),
         errorBuilder: (_, _, _) => SizedBox(width: size, height: size, child: Icon(fallback))),
   );
@@ -119,9 +146,13 @@ class _PhotoStripState extends State<PhotoStrip> {
               icon: const Icon(Icons.delete_outline),
               onPressed: () async {
                 await widget.state.db.deletePhoto(photo.id!);
-                try {
-                  await PhotoStore.file(photo.file).delete();
-                } catch (_) {}
+                if (kIsWeb) {
+                  PhotoStore.webBytes.remove(photo.file);
+                } else {
+                  try {
+                    await PhotoStore.file(photo.file).delete();
+                  } catch (_) {}
+                }
                 await widget.state.load();
                 await _load();
                 if (ctx.mounted) Navigator.pop(ctx);
@@ -131,7 +162,7 @@ class _PhotoStripState extends State<PhotoStrip> {
         ),
         body: InteractiveViewer(
           maxScale: 6,
-          child: Center(child: Image.file(PhotoStore.file(photo.file))),
+          child: Center(child: photoImage(photo.file)),
         ),
       ),
     ));

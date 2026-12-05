@@ -76,3 +76,4 @@ void main() {
     expect(find.text('Snap page'), findsOneWidget);
   });
 }
+
