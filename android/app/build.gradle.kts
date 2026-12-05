@@ -30,23 +30,26 @@ android {
         versionName = flutter.versionName
     }
 
-    // Release signing comes from environment variables set by CI
-    // (see .github/workflows/build-apk.yml). Without them, the debug key is used.
-    val keystorePath = System.getenv("BB_KEYSTORE_PATH")
+    // App signing key lives in android/signing (private repo, by the owner's choice)
+    // so every build, local or CI, is signed the same and updates install in place.
+    val signingProps = java.util.Properties().apply {
+        val f = rootProject.file("signing/key.properties")
+        if (f.exists()) f.inputStream().use { load(it) }
+    }
     signingConfigs {
-        if (keystorePath != null) {
+        if (signingProps.getProperty("storeFile") != null) {
             create("release") {
-                storeFile = file(keystorePath)
-                storePassword = System.getenv("BB_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("BB_KEY_ALIAS")
-                keyPassword = System.getenv("BB_KEY_PASSWORD")
+                storeFile = file(signingProps.getProperty("storeFile"))
+                storePassword = signingProps.getProperty("storePassword")
+                keyAlias = signingProps.getProperty("keyAlias")
+                keyPassword = signingProps.getProperty("keyPassword")
             }
         }
     }
 
     buildTypes {
         release {
-            signingConfig = if (keystorePath != null) {
+            signingConfig = if (signingProps.getProperty("storeFile") != null) {
                 signingConfigs.getByName("release")
             } else {
                 signingConfigs.getByName("debug")
