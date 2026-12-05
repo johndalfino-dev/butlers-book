@@ -70,3 +70,23 @@ Every record has created/updated timestamps and a hidden UUID to allow future sy
 2. Task pages in full: buying info, notes, attachments, backup/restore.
 3. Inventory: rooms, locations, items with photos, IDs, QR print and scan.
 4. Binder and search: binder entries, cross-links, search across everything.
+
+## Household details
+
+- **Phone:** Samsung Galaxy Z Fold 8. Two-pane layout on the open inner screen (list left, detail right); single column on the cover screen.
+- **Reminders:** other household members must get reminders too, so tasks get an assignee. Delivery method to be decided.
+- **Labels:** no label printer yet. Print on standard sticker sheets from a regular printer; a label printer can be added later.
+- **Starter rooms** (codes editable; more rooms will be added):
+
+| Room | Code |
+| --- | --- |
+| Kitchen | KIT |
+| Dining room | DIN |
+| Sun room | SUN |
+| Craft room | CRA |
+| Den | DEN |
+| Piano room | PIA |
+| Main bathroom | BTH |
+| Laundry room | LAU |
+| Master bedroom | MBR |
+| Master bathroom | MBT |
