@@ -74,7 +74,7 @@ Every record has created/updated timestamps and a hidden UUID to allow future sy
 ## Household details
 
 - **Phone:** Samsung Galaxy Z Fold 8. Two-pane layout on the open inner screen (list left, detail right); single column on the cover screen.
-- **Reminders:** other household members must get reminders too, so tasks get an assignee. Delivery method to be decided.
+- **Reminders:** other household members must get reminders too, so tasks get an assignee. For now the app texts the assigned person from John's phone when a task is due, with email as a fallback; a shared app can come later.
 - **Labels:** no label printer yet. Print on standard sticker sheets from a regular printer; a label printer can be added later.
 - **Starter rooms** (codes editable; more rooms will be added):
 
