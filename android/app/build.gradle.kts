@@ -1,7 +1,16 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// App signing key lives in android/signing (private repo, by the owner's choice)
+// so every build, local or CI, is signed the same and updates install in place.
+val signingProps = Properties().apply {
+    val f = rootProject.file("signing/key.properties")
+    if (f.exists()) f.inputStream().use { stream -> load(stream) }
 }
 
 android {
@@ -30,12 +39,6 @@ android {
         versionName = flutter.versionName
     }
 
-    // App signing key lives in android/signing (private repo, by the owner's choice)
-    // so every build, local or CI, is signed the same and updates install in place.
-    val signingProps = java.util.Properties().apply {
-        val f = rootProject.file("signing/key.properties")
-        if (f.exists()) f.inputStream().use { load(it) }
-    }
     signingConfigs {
         if (signingProps.getProperty("storeFile") != null) {
             create("release") {
