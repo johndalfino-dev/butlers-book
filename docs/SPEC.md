@@ -8,7 +8,7 @@ Butler's Book v1 is an Android app that keeps one household's recurring tasks, i
 
 **In v1:** recurring tasks and reminders, a month-by-month home screen, detailed task pages, rooms and storage locations, photo inventory items with readable IDs and QR labels, and a searchable reference binder.
 
-**Deferred:** OpenAI import of photos into entries, sharing with an iPhone, the house blueprint view, and Play Store release. The data model leaves room for each so nothing needs rebuilding later.
+**Deferred:** AI import of photos into entries (using Claude), sharing with an iPhone, the house blueprint view, and Play Store release. The data model leaves room for each so nothing needs rebuilding later.
 
 ## Tech choice
 
