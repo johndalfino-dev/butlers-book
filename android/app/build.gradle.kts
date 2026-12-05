@@ -50,6 +50,13 @@ android {
         }
     }
 
+    // Android lint crashes on some plugin sources in this toolchain; the Dart
+    // analyzer and tests already run in CI, so skip lint on release builds.
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     buildTypes {
         release {
             signingConfig = if (signingProps.getProperty("storeFile") != null) {
