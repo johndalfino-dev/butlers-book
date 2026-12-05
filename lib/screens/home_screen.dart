@@ -81,7 +81,7 @@ class _HomeScreenState extends State<HomeScreen> {
               _selectedId == null ? null : state.taskById(_selectedId!);
           return Scaffold(
             appBar: AppBar(
-              title: const Text("Butler's Book"),
+              title: const Text('This Month'),
               actions: [
                 IconButton(
                   tooltip: 'Household',
@@ -100,6 +100,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
             floatingActionButton: FloatingActionButton.extended(
+              heroTag: 'month-fab',
               onPressed: () => _add(twoPane),
               icon: const Icon(Icons.add),
               label: const Text('Task'),

@@ -3,11 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import 'app_state.dart';
 import 'db.dart';
 import 'reminders.dart';
-import 'screens/home_screen.dart';
+import 'photos.dart';
+import 'screens/shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Reminders.instance.init();
+  await PhotoStore.init();
   final db = await AppDb.open();
   final state = AppState(db);
   await state.load();
@@ -25,13 +27,13 @@ class ButlersBookApp extends StatelessWidget {
       title: "Butler's Book",
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: seed),
+        colorScheme: ColorScheme.fromSeed(seedColor: seed, surface: const Color(0xFFFBFAF5)),
       ),
       darkTheme: ThemeData(
         colorScheme:
             ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.dark),
       ),
-      home: HomeScreen(state: state),
+      home: Shell(state: state),
     );
   }
 }

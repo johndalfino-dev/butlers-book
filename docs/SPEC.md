@@ -24,7 +24,7 @@ Butler's Book v1 is an Android app that keeps one household's recurring tasks, i
 
 ## Screens
 
-Four bottom tabs (Tasks, Inventory, Binder, Search), with detail pages opening from each.
+Five bottom tabs (This Month, Tasks, Binder, Inventory, Search), with detail pages opening from each.
 
 - **Tasks (home):** month picker and tasks due that month, grouped by week. Overdue pinned to top. Tick to mark done.
 - **Task page:** instructions, buying info (product, store, price, link), related binder documents and items, running notes, attachments, completion history.

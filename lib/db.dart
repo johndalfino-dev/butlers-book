@@ -20,7 +20,7 @@ class AppDb {
     final db = await f.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
-        version: 1,
+        version: 2,
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: (db, _) async {
           const ts =
@@ -43,6 +43,10 @@ class AppDb {
             $ts)''');
           await db.execute('''CREATE TABLE settings(
             key TEXT PRIMARY KEY, value TEXT NOT NULL)''');
+          await _createV2(db);
+        },
+        onUpgrade: (db, from, to) async {
+          if (from < 2) await _createV2(db);
         },
       ),
     );
@@ -50,6 +54,163 @@ class AppDb {
   }
 
   Future<void> close() => db.close();
+
+  static const starterRooms = [
+    ('Kitchen', 'KIT'),
+    ('Dining room', 'DIN'),
+    ('Sun room', 'SUN'),
+    ('Craft room', 'CRA'),
+    ('Den', 'DEN'),
+    ('Piano room', 'PIA'),
+    ('Main bathroom', 'BTH'),
+    ('Laundry room', 'LAU'),
+    ('Master bedroom', 'MBR'),
+    ('Master bathroom', 'MBT'),
+  ];
+
+  static Future<void> _createV2(Database db) async {
+    const ts =
+        "created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now'))";
+    await db.execute('''CREATE TABLE rooms(
+      id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL, code TEXT NOT NULL UNIQUE, sort INTEGER NOT NULL DEFAULT 0,
+      floor TEXT, blueprint TEXT, $ts)''');
+    await db.execute('''CREATE TABLE locations(
+      id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL UNIQUE,
+      room_id INTEGER NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+      name TEXT NOT NULL, code TEXT NOT NULL UNIQUE, $ts)''');
+    await db.execute('''CREATE TABLE items(
+      id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL UNIQUE,
+      code TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
+      room_id INTEGER NOT NULL REFERENCES rooms(id),
+      location_id INTEGER REFERENCES locations(id) ON DELETE SET NULL,
+      quantity INTEGER NOT NULL DEFAULT 1, notes TEXT, purchase_date TEXT,
+      price TEXT, warranty_end TEXT, blueprint TEXT, $ts)''');
+    await db.execute('''CREATE TABLE binder(
+      id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL UNIQUE,
+      title TEXT NOT NULL, category TEXT, body TEXT, source TEXT, $ts)''');
+    await db.execute('''CREATE TABLE photos(
+      id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL UNIQUE,
+      owner_type TEXT NOT NULL, owner_id INTEGER NOT NULL, file TEXT NOT NULL,
+      $ts)''');
+    await db.execute(
+        'CREATE INDEX photos_owner ON photos(owner_type, owner_id)');
+    var i = 0;
+    for (final (name, code) in starterRooms) {
+      await db.insert('rooms',
+          {'uid': _uuid.v4(), 'name': name, 'code': code, 'sort': i++});
+    }
+  }
+
+  // Rooms and locations
+  Future<List<Room>> rooms() async =>
+      (await db.query('rooms', orderBy: 'sort, name COLLATE NOCASE'))
+          .map(Room.fromRow)
+          .toList();
+
+  Future<int> saveRoom(Room room) async {
+    final row = room.toRow()..remove('id');
+    if (room.id == null) {
+      final maxSort = Sqflite.firstIntValue(
+              await db.rawQuery('SELECT MAX(sort) FROM rooms')) ??
+          0;
+      row['sort'] = maxSort + 1;
+      return db.insert('rooms', row);
+    }
+    await db.update('rooms', row, where: 'id = ?', whereArgs: [room.id]);
+    return room.id!;
+  }
+
+  Future<List<StorageLocation>> locations() async =>
+      (await db.query('locations', orderBy: 'name COLLATE NOCASE'))
+          .map(StorageLocation.fromRow)
+          .toList();
+
+  Future<int> addLocation(Room room, String name) async {
+    final code = await _nextCode('locations', '${room.code}-L', 2);
+    return db.insert('locations',
+        StorageLocation(uid: newUid(), roomId: room.id!, name: name, code: code)
+            .toRow()
+          ..remove('id'));
+  }
+
+  /// Next code like PREFIX + zero-padded number, e.g. KIT-014.
+  Future<String> _nextCode(String table, String prefix, int width) async {
+    final rows = await db.query(table,
+        columns: ['code'], where: 'code LIKE ?', whereArgs: ['$prefix%']);
+    var max = 0;
+    for (final r in rows) {
+      final n = int.tryParse((r['code'] as String).substring(prefix.length));
+      if (n != null && n > max) max = n;
+    }
+    return '$prefix${(max + 1).toString().padLeft(width, '0')}';
+  }
+
+  // Items
+  Future<List<Item>> items() async =>
+      (await db.query('items', orderBy: 'name COLLATE NOCASE'))
+          .map(Item.fromRow)
+          .toList();
+
+  Future<String> nextItemCode(Room room) => _nextCode('items', '${room.code}-', 3);
+
+  Future<int> saveItem(Item item) async {
+    final row = item.toRow()..remove('id');
+    if (item.id == null) return db.insert('items', row);
+    row['updated_at'] = DateTime.now().toIso8601String();
+    await db.update('items', row, where: 'id = ?', whereArgs: [item.id]);
+    return item.id!;
+  }
+
+  Future<void> deleteItem(int id) async {
+    await db.delete('photos', where: 'owner_type = ? AND owner_id = ?', whereArgs: ['item', id]);
+    await db.delete('items', where: 'id = ?', whereArgs: [id]);
+  }
+
+  // Binder
+  Future<List<BinderEntry>> binder() async =>
+      (await db.query('binder', orderBy: 'title COLLATE NOCASE'))
+          .map(BinderEntry.fromRow)
+          .toList();
+
+  Future<int> saveBinder(BinderEntry e) async {
+    final row = e.toRow()..remove('id');
+    if (e.id == null) return db.insert('binder', row);
+    row['updated_at'] = DateTime.now().toIso8601String();
+    await db.update('binder', row, where: 'id = ?', whereArgs: [e.id]);
+    return e.id!;
+  }
+
+  Future<void> deleteBinder(int id) async {
+    await db.delete('photos', where: 'owner_type = ? AND owner_id = ?', whereArgs: ['binder', id]);
+    await db.delete('binder', where: 'id = ?', whereArgs: [id]);
+  }
+
+  // Photos
+  Future<List<Photo>> photos(String ownerType, int ownerId) async => (await db.query(
+          'photos',
+          where: 'owner_type = ? AND owner_id = ?',
+          whereArgs: [ownerType, ownerId],
+          orderBy: 'id'))
+      .map(Photo.fromRow)
+      .toList();
+
+  /// First photo of every owner of [ownerType], for list thumbnails.
+  Future<Map<int, String>> coverPhotos(String ownerType) async {
+    final rows = await db.rawQuery(
+        'SELECT owner_id, file FROM photos WHERE id IN '
+        '(SELECT MIN(id) FROM photos WHERE owner_type = ? GROUP BY owner_id)',
+        [ownerType]);
+    return {for (final r in rows) r['owner_id'] as int: r['file'] as String};
+  }
+
+  Future<int> addPhoto(String ownerType, int ownerId, String file) => db.insert(
+      'photos',
+      Photo(uid: newUid(), ownerType: ownerType, ownerId: ownerId, file: file).toRow()
+        ..remove('id'));
+
+  Future<void> deletePhoto(int id) =>
+      db.delete('photos', where: 'id = ?', whereArgs: [id]);
 
   // People
   Future<List<Person>> people() async =>

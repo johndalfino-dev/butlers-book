@@ -29,7 +29,7 @@ class SettingsScreen extends StatelessWidget {
             const ListTile(
               leading: Icon(Icons.info_outline),
               title: Text("Butler's Book"),
-              subtitle: Text('Milestone 1: tasks and reminders'),
+              subtitle: Text('Tasks, inventory and binder'),
             ),
           ]),
         );

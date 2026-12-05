@@ -177,3 +177,157 @@ class Completion {
         personId: r['person_id'] as int?,
       );
 }
+
+class Room {
+  final int? id;
+  final String uid;
+  final String name;
+
+  /// Three-letter code used in item IDs, e.g. KIT.
+  final String code;
+  final int sort;
+
+  const Room({this.id, required this.uid, required this.name, required this.code, this.sort = 0});
+
+  Map<String, Object?> toRow() =>
+      {'id': id, 'uid': uid, 'name': name, 'code': code, 'sort': sort};
+
+  factory Room.fromRow(Map<String, Object?> r) => Room(
+        id: r['id'] as int,
+        uid: r['uid'] as String,
+        name: r['name'] as String,
+        code: r['code'] as String,
+        sort: (r['sort'] as int?) ?? 0,
+      );
+}
+
+class StorageLocation {
+  final int? id;
+  final String uid;
+  final int roomId;
+  final String name;
+
+  /// Readable ID, e.g. KIT-L03.
+  final String code;
+
+  const StorageLocation(
+      {this.id, required this.uid, required this.roomId, required this.name, required this.code});
+
+  Map<String, Object?> toRow() =>
+      {'id': id, 'uid': uid, 'room_id': roomId, 'name': name, 'code': code};
+
+  factory StorageLocation.fromRow(Map<String, Object?> r) => StorageLocation(
+        id: r['id'] as int,
+        uid: r['uid'] as String,
+        roomId: r['room_id'] as int,
+        name: r['name'] as String,
+        code: r['code'] as String,
+      );
+}
+
+class Item {
+  final int? id;
+  final String uid;
+
+  /// Readable ID, e.g. KIT-014. Assigned once and never changes.
+  final String code;
+  final String name;
+  final int roomId;
+  final int? locationId;
+  final int quantity;
+  final String notes;
+  final String purchaseDate;
+  final String price;
+  final String warrantyEnd;
+
+  const Item({
+    this.id,
+    required this.uid,
+    required this.code,
+    required this.name,
+    required this.roomId,
+    this.locationId,
+    this.quantity = 1,
+    this.notes = '',
+    this.purchaseDate = '',
+    this.price = '',
+    this.warrantyEnd = '',
+  });
+
+  Map<String, Object?> toRow() => {
+        'id': id,
+        'uid': uid,
+        'code': code,
+        'name': name,
+        'room_id': roomId,
+        'location_id': locationId,
+        'quantity': quantity,
+        'notes': notes,
+        'purchase_date': purchaseDate,
+        'price': price,
+        'warranty_end': warrantyEnd,
+      };
+
+  factory Item.fromRow(Map<String, Object?> r) => Item(
+        id: r['id'] as int,
+        uid: r['uid'] as String,
+        code: r['code'] as String,
+        name: r['name'] as String,
+        roomId: r['room_id'] as int,
+        locationId: r['location_id'] as int?,
+        quantity: (r['quantity'] as int?) ?? 1,
+        notes: (r['notes'] as String?) ?? '',
+        purchaseDate: (r['purchase_date'] as String?) ?? '',
+        price: (r['price'] as String?) ?? '',
+        warrantyEnd: (r['warranty_end'] as String?) ?? '',
+      );
+}
+
+const binderCategories = ['Recipes', 'Manuals', 'Warranties', 'How-to', 'Other'];
+
+class BinderEntry {
+  final int? id;
+  final String uid;
+  final String title;
+  final String category;
+  final String body;
+
+  const BinderEntry(
+      {this.id, required this.uid, required this.title, this.category = 'Recipes', this.body = ''});
+
+  Map<String, Object?> toRow() =>
+      {'id': id, 'uid': uid, 'title': title, 'category': category, 'body': body};
+
+  factory BinderEntry.fromRow(Map<String, Object?> r) => BinderEntry(
+        id: r['id'] as int,
+        uid: r['uid'] as String,
+        title: r['title'] as String,
+        category: (r['category'] as String?) ?? 'Other',
+        body: (r['body'] as String?) ?? '',
+      );
+}
+
+/// A photo attached to an item, binder entry or task.
+class Photo {
+  final int? id;
+  final String uid;
+  final String ownerType; // 'item' | 'binder' | 'task'
+  final int ownerId;
+
+  /// File name inside the app's photos folder.
+  final String file;
+
+  const Photo(
+      {this.id, required this.uid, required this.ownerType, required this.ownerId, required this.file});
+
+  Map<String, Object?> toRow() =>
+      {'id': id, 'uid': uid, 'owner_type': ownerType, 'owner_id': ownerId, 'file': file};
+
+  factory Photo.fromRow(Map<String, Object?> r) => Photo(
+        id: r['id'] as int,
+        uid: r['uid'] as String,
+        ownerType: r['owner_type'] as String,
+        ownerId: r['owner_id'] as int,
+        file: r['file'] as String,
+      );
+}
